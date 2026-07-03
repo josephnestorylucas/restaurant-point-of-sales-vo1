@@ -1,9 +1,75 @@
+# ---------------------------------------------------------------------------
+# Compression — the shipped app.js is ~13 MB; gzip cuts it ~64% over the wire.
+# Requires Apache mod_deflate (harmless if the module is absent).
+# ---------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript text/javascript
+    AddOutputFilterByType DEFLATE application/json application/xml
+    AddOutputFilterByType DEFLATE image/svg+xml application/vnd.ms-fontobject font/ttf font/otf font/woff font/woff2
+    # Don't try to compress already-compressed binaries
+    SetEnvIfNoCase Request_URI \.(?:gif|jpe?g|png|webp|ico|zip|gz|br|woff2?)$ no-gzip dont-vary
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# Browser caching — hashed assets are served as /js/app.js?id=<hash>, so the
+# URL changes whenever content changes: safe to cache aggressively.
+# ---------------------------------------------------------------------------
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript        "access plus 1 year"
+    ExpiresByType text/css               "access plus 1 year"
+    ExpiresByType image/png              "access plus 1 month"
+    ExpiresByType image/jpeg             "access plus 1 month"
+    ExpiresByType image/webp             "access plus 1 month"
+    ExpiresByType image/svg+xml          "access plus 1 month"
+    ExpiresByType font/woff2             "access plus 1 year"
+    ExpiresDefault                       "access plus 1 day"
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Mark fingerprinted static assets immutable so browsers skip revalidation
+    <FilesMatch "\.(js|css|woff2?|ttf|otf|png|jpe?g|webp|svg|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # Security headers (safe on both HTTP and HTTPS).
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-XSS-Protection "0"
+    # HSTS is only emitted over HTTPS so it never traps local HTTP dev.
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# Never serve dotfiles / environment / VCS metadata (defense in depth; these
+# already live outside the docroot in the recommended layout).
+# ---------------------------------------------------------------------------
+<FilesMatch "^\.(env|git|htaccess|user\.ini)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known/) - [F]
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
+
+    # Force HTTPS in production. Skips localhost/127.0.0.1 so local HTTP dev
+    # (php artisan serve / local Apache) is unaffected. Behind Cloudflare or a
+    # TLS-terminating proxy, also honor X-Forwarded-Proto.
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !\.local(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

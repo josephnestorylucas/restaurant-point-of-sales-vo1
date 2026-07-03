@@ -8,6 +8,14 @@ use Illuminate\View\View;
 class AppComposer
 {
     /**
+     * Memoized settings row so the composer hits the DB once per request
+     * instead of on every master() call (compose/tax/printer configs).
+     *
+     * @var \App\Models\Setting|null
+     */
+    protected $settings = null;
+
+    /**
      * Application configuration for injecting to views
      *
      * @param View $view view
@@ -93,7 +101,7 @@ class AppComposer
 
     protected function master()
     {
-        return Setting::find(1);
+        return $this->settings ??= Setting::find(1);
     }
 
     protected function getTaxConfig()
