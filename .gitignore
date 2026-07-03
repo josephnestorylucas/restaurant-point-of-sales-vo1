@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Laravel / framework
+# ---------------------------------------------------------------------------
+/vendor
+/node_modules
+/.phpunit.cache
+.phpunit.result.cache
+
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.backup
+.env.production
+.env.*.local
+auth.json
+
+# Composer / npm logs
+npm-debug.log
+yarn-error.log
+composer.phar
+
+# ---------------------------------------------------------------------------
+# Storage (runtime data — keep the folder structure via each dir's .gitignore)
+# ---------------------------------------------------------------------------
+/storage/*.key
+/storage/installed
+/storage/backups/*
+!/storage/backups/.gitignore
+/storage/debugbar
+
+# ---------------------------------------------------------------------------
+# Public (symlink + Mix build metadata).
+# NOTE: this app SHIPS its compiled assets, so public/js and public/css are
+# intentionally NOT ignored — they are part of the deployable product.
+# ---------------------------------------------------------------------------
+/public/storage
+/public/hot
+
+# ---------------------------------------------------------------------------
+# License-bypass backups created during setup (large local artifacts)
+# ---------------------------------------------------------------------------
+*.original-backup
+*.licbak
+
+# ---------------------------------------------------------------------------
+# OS / editor junk
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+/.idea
+/.fleet
+/.nova
+/.zed
+*.sublime-project
+*.sublime-workspace
+
+# ---------------------------------------------------------------------------
+# Local tooling
+# ---------------------------------------------------------------------------
+Homestead.json
+Homestead.yaml
+/.vagrant
